@@ -183,9 +183,52 @@ enum Snapshot {
             }
         }
         print("snapshots in \(out.path)")
+        if let v = ProcessInfo.processInfo.environment["CAMKNOB_VIDEO_DIR"] { videoFrames(to: URL(fileURLWithPath: v, isDirectory: true)) }
     }
 
-    static func render<V: View>(_ view: V, width: CGFloat, dark: Bool, to url: URL) {
+    /// Frames for the release video and Short: the dark panel at 4x, one PNG per step of the story
+    /// (everything on auto and washed out, then exposure, white balance and focus taken over by hand).
+    static func videoFrames(to dir: URL) {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("camknob-video-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let store = Store(folder: tmp)
+        store.settings.onboarded = true
+        let state = PanelState()
+        state.scrollMax = 2000
+        let updater = Updater(store: store)
+        let preview = PreviewModel()
+        struct Step { var name: String; var ae = 8; var exp = 600; var awb = 1; var wb = 6500; var af = 1; var focus = 0; var hold = false; var preset: String? = nil }
+        var steps: [Step] = [Step(name: "v-auto")]
+        var s = Step(name: "v-ae-off"); s.ae = 1; steps.append(s)
+        for v in [480, 360, 250, 166] { s.name = "v-exp-\(v)"; s.exp = v; steps.append(s) }
+        s.name = "v-awb-off"; s.awb = 0; steps.append(s)
+        for v in [6000, 5400, 4800] { s.name = "v-wb-\(v)"; s.wb = v; steps.append(s) }
+        s.name = "v-af-off"; s.af = 0; steps.append(s)
+        for v in [10, 25, 35] { s.name = "v-focus-\(v)"; s.focus = v; steps.append(s) }
+        s.name = "v-hold-on"; s.hold = true; steps.append(s)
+        s.name = "v-preset"; s.preset = "Video calls"; steps.append(s)
+        for step in steps {
+            let io = DemoIO.webcam()
+            func put(_ unit: UInt8, _ sel: UInt8, _ v: Int) { io.c["\(unit):\(sel)"]!.cur = ValueCodec.encode(v, length: io.c["\(unit):\(sel)"]!.len) }
+            put(1, 0x02, step.ae); put(1, 0x04, step.exp); put(3, 0x0B, step.awb); put(3, 0x0A, step.wb); put(1, 0x08, step.af); put(1, 0x06, step.focus)
+            let cam = demoCamera(name: "Studio Webcam 1080p", serial: "DEMO1", location: 0x0114_0000, io: io)
+            store.update(cam.key, name: cam.usb.name) {
+                $0.hold = step.hold
+                $0.presets = step.preset.map { [Preset(name: $0, values: [:])] } ?? []
+                $0.activePreset = step.preset == nil ? nil : $0.presets.first?.id
+            }
+            let cams = Cameras(store: store)
+            cams.setDemo([cam])
+            let view = PanelView(cameras: cams, preview: preview, updater: updater, state: state, openSettings: {}, quit: {})
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .windowBackgroundColor)))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            render(view, width: 340, dark: true, scale: 4, to: dir.appendingPathComponent("\(step.name).png"))
+        }
+        print("video frames in \(dir.path)")
+    }
+
+    static func render<V: View>(_ view: V, width: CGFloat, dark: Bool, scale: CGFloat = 2, to url: URL) {
         let host = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light).environment(\.controlActiveState, .key))
         host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let size = host.fittingSize
@@ -200,7 +243,7 @@ enum Snapshot {
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         host.layoutSubtreeIfNeeded()
         let bounds = host.bounds
-        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * 2), pixelsHigh: Int(bounds.height * 2),
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * scale), pixelsHigh: Int(bounds.height * scale),
                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
         rep.size = bounds.size

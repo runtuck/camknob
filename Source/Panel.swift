@@ -13,6 +13,10 @@ enum Theme {
 @MainActor @Observable
 final class PanelState {
     var previewOpen = false
+    #if SNAPSHOT
+    /// Video frames show every control without scrolling.
+    var scrollMax: CGFloat?
+    #endif
     /// The popover is on screen. The preview never starts while it isn't.
     var shown = false
     var naming: NamingMode?
@@ -174,6 +178,13 @@ struct CameraPanel: View {
     let preview: PreviewModel
     @Bindable var state: PanelState
 
+    private var panelScrollMax: CGFloat {
+        #if SNAPSHOT
+        if let m = state.scrollMax { return m }
+        #endif
+        return state.previewOpen ? 340 : 520
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if state.previewOpen { PreviewBox(preview: preview, camera: camera) }
@@ -195,7 +206,7 @@ struct CameraPanel: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                 }
-                .frame(maxHeight: state.previewOpen ? 340 : 520)
+                .frame(maxHeight: panelScrollMax)
                 .scrollIndicators(.automatic)
             }
             if let problem = camera.problem {
