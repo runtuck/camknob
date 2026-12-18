@@ -1,0 +1,8 @@
+build/
+dist/
+.DS_Store
+*.p12
+*.pem
+*.key
+*.keychain-db
+keychain.pass
