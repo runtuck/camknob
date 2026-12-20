@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- VoiceOver and other assistive apps now read the title of every switch (Open at login, the preset shortcut, automatic update checks, Hold settings and the camera toggles) and of the Check for Updates button. Decorative icons are hidden from them.
+- With no USB webcam plugged in, the panel says so and links to the list of webcams that work. It updates as soon as a camera is plugged in or removed.
+- README: the checksum example works for any version.
+
 ## 1.0.0
 
 First release.

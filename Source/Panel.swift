@@ -68,6 +68,7 @@ struct PanelView: View {
             Image(systemName: "camera.aperture")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             if cameras.cameras.count > 1, let selected = cameras.selected {
                 Menu {
                     ForEach(cameras.cameras) { cam in
@@ -134,12 +135,16 @@ struct EmptyState: View {
             Image(systemName: "web.camera")
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             Text("No USB camera").font(.headline)
             Text("Plug in a USB webcam. Built-in FaceTime and Studio Display cameras can’t be adjusted by any app.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            Link("Which webcams work", destination: URL(string: "https://github.com/runtuck/camknob#which-cameras-work")!)
+                .font(.callout)
+                .foregroundStyle(Theme.accent)
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 30)
@@ -153,7 +158,7 @@ struct UpdateBanner: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.down.circle.fill").foregroundStyle(Theme.accent)
+            Image(systemName: "arrow.down.circle.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Camknob \(version.description) is available").font(.callout.weight(.medium))
                 Button("What’s new") { updater.openReleasePage() }.buttonStyle(.link).font(.caption)
@@ -494,10 +499,8 @@ struct KnobSwitch: ToggleStyle {
             .contentShape(Rectangle())
             .onTapGesture { withAnimation(.snappy(duration: 0.18)) { configuration.isOn.toggle() } }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(configuration.isOn ? "On" : "Off")
-        .accessibilityAction { configuration.isOn.toggle() }
+        // VoiceOver and other assistive apps see a standard switch with its title.
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }
 

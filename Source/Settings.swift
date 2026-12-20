@@ -86,6 +86,7 @@ struct SettingsView: View {
                         Button("Update to \(v.description)") { updater.update() }.buttonStyle(.borderedProminent)
                     } else {
                         Button("Check for Updates") { updater.check(manual: true) }
+                            .accessibilityLabel("Check for Updates")
                             .disabled(updater.state == .checking || updater.state == .downloading)
                     }
                 }
@@ -173,7 +174,7 @@ struct WelcomeStep: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.accent).frame(width: 24)
+            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.accent).frame(width: 24).accessibilityHidden(true)
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -181,6 +182,6 @@ struct WelcomeStep: View {
 
 struct AppIconView: View {
     var body: some View {
-        Image(nsImage: NSApp.applicationIconImage ?? NSImage()).resizable().interpolation(.high)
+        Image(nsImage: NSApp.applicationIconImage ?? NSImage()).resizable().interpolation(.high).accessibilityHidden(true)
     }
 }
